@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber Academy Snake Challenge</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09111f;
+      --panel: rgba(14, 26, 46, 0.92);
+      --accent: #3df5b6;
+      --accent-2: #7aa7ff;
+      --danger: #ff6b8b;
+      --warning: #ffcf5c;
+      --text: #eef6ff;
+      --muted: #9eb3ce;
+      --grid: #15243a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at top left, rgba(61, 245, 182, 0.22), transparent 30rem),
+        radial-gradient(circle at bottom right, rgba(122, 167, 255, 0.18), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1120px, 96vw);
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+
+    .game-card,
+    .side-card,
+    .modal {
+      border: 1px solid rgba(122, 167, 255, 0.28);
+      background: var(--panel);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+      border-radius: 24px;
+    }
+
+    .game-card {
+      padding: 1.25rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    h1,
+    h2,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 0.2rem;
+      font-size: clamp(1.5rem, 3vw, 2.45rem);
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle,
+    .muted {
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(61, 245, 182, 0.12);
+      color: var(--accent);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 1;
+      display: block;
+      margin: 0 auto;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0b1628;
+    }
+
+    .side-card {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.8rem;
+    }
+
+    .stat {
+      padding: 0.9rem;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.55rem;
+      color: var(--accent);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      color: #06111f;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      cursor: pointer;
+      font-weight: 900;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    button:hover,
+    button:focus-visible {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .answer {
+      display: block;
+      width: 100%;
+      margin-top: 0.75rem;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .answer:hover,
+    .answer:focus-visible {
+      background: rgba(61, 245, 182, 0.18);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 1rem;
+      background: rgba(3, 7, 18, 0.72);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+    }
+
+    .overlay.active {
+      display: grid;
+    }
+
+    .modal {
+      width: min(680px, 96vw);
+      padding: 1.4rem;
+    }
+
+    .feedback {
+      min-height: 1.5rem;
+      font-weight: 800;
+    }
+
+    .correct {
+      color: var(--accent);
+    }
+
+    .incorrect {
+      color: var(--danger);
+    }
+
+    .final-status {
+      padding: 1rem;
+      border-radius: 18px;
+      margin: 1rem 0;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    ul {
+      padding-left: 1.1rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="game-card" aria-labelledby="game-title">
+      <header>
+        <div>
+          <h1 id="game-title">Cyber Academy Snake</h1>
+          <p class="subtitle">Autonomous snake challenge: eat blocks, answer cybersecurity questions, validate the module.</p>
+        </div>
+        <span class="badge" id="statusBadge">Ready</span>
+      </header>
+      <canvas id="gameCanvas" width="600" height="600" aria-label="Autonomous Snake game board"></canvas>
+    </section>
+
+    <aside class="side-card" aria-label="Challenge progress">
+      <h2>Module Validation</h2>
+      <div class="stat-grid">
+        <div class="stat"><span>Questions</span><strong id="questionCount">0/10</strong></div>
+        <div class="stat"><span>Score</span><strong id="scoreCount">0</strong></div>
+        <div class="stat"><span>Target</span><strong>9/10</strong></div>
+        <div class="stat"><span>Domain</span><strong id="domainLabel">—</strong></div>
+      </div>
+      <button id="startButton">Start Challenge</button>
+      <p class="muted">The snake navigates itself. Every block triggers one random question from a 30-question pool covering IAM, GRC, SOC, and AI security.</p>
+      <ul>
+        <li>Correct answer: +1 point</li>
+        <li>10 questions per attempt</li>
+        <li>Module validated when score is greater than 8/10</li>
+      </ul>
+    </aside>
+  </main>
+
+  <div class="overlay" id="questionOverlay" role="dialog" aria-modal="true" aria-labelledby="questionTitle">
+    <div class="modal">
+      <p class="badge" id="questionDomain">Cybersecurity</p>
+      <h2 id="questionTitle"></h2>
+      <div id="answers"></div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="overlay" id="finalOverlay" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+    <div class="modal">
+      <h2 id="finalTitle">Challenge complete</h2>
+      <div class="final-status" id="finalStatus"></div>
+      <button id="restartButton">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const questionBank = [
+      { domain: 'IAM', question: 'What is the primary purpose of multi-factor authentication?', answers: ['To make passwords longer automatically', 'To replace all identity governance reviews', 'To verify identity using two or more independent factors'], correct: 2 },
+      { domain: 'IAM', question: 'Which principle grants users only the access needed for their role?', answers: ['Access sprawl', 'Just-in-time reporting', 'Least privilege'], correct: 2 },
+      { domain: 'IAM', question: 'What does single sign-on mainly improve?', answers: ['It removes the need for authorization controls', 'It centralizes authentication across multiple applications', 'It guarantees every app is vulnerability-free'], correct: 1 },
+      { domain: 'IAM', question: 'Why are periodic access reviews important?', answers: ['They approve every access request by default', 'They detect excessive or outdated permissions', 'They encrypt user passwords'], correct: 1 },
+      { domain: 'IAM', question: 'What is privileged access management designed to control?', answers: ['Only public marketing accounts', 'High-risk administrative and elevated accounts', 'All network bandwidth usage'], correct: 1 },
+      { domain: 'IAM', question: 'What is an identity lifecycle process?', answers: ['Managing joiner, mover, and leaver access changes', 'Changing firewall rules every morning', 'Publishing usernames on an intranet'], correct: 0 },
+      { domain: 'IAM', question: 'Which authentication factor is biometric?', answers: ['A fingerprint scan', 'A password hint', 'A department name'], correct: 0 },
+      { domain: 'IAM', question: 'What risk does orphaned account management reduce?', answers: ['Unused accounts remaining active after departure', 'Backups becoming too frequent', 'Screens becoming too bright'], correct: 0 },
+      { domain: 'GRC', question: 'What is the purpose of a risk register?', answers: ['To track identified risks, owners, likelihood, impact, and treatment', 'To store only employee birthdays', 'To replace all technical controls'], correct: 0 },
+      { domain: 'GRC', question: 'What does compliance mean in cybersecurity?', answers: ['Following applicable laws, regulations, standards, and policies', 'Buying the most expensive tool', 'Ignoring audit findings until year-end'], correct: 0 },
+      { domain: 'GRC', question: 'Which activity best demonstrates governance?', answers: ['Randomly blocking all internet access', 'Defining security roles, policies, accountability, and oversight', 'Letting each team invent unrelated security rules'], correct: 1 },
+      { domain: 'GRC', question: 'What is residual risk?', answers: ['Risk remaining after controls are applied', 'Risk that never needs approval', 'A list of deleted help-desk tickets'], correct: 0 },
+      { domain: 'GRC', question: 'Why is evidence collection important for audits?', answers: ['It proves controls operated as required', 'It disables attackers automatically', 'It eliminates the need for risk owners'], correct: 0 },
+      { domain: 'GRC', question: 'What is a control owner responsible for?', answers: ['Ensuring a specific control is implemented and operating effectively', 'Approving every vacation request', 'Writing only public blog posts'], correct: 0 },
+      { domain: 'GRC', question: 'What is the main goal of a business impact analysis?', answers: ['Identify critical processes and impact of disruption', 'Rank office snacks', 'Avoid defining recovery priorities'], correct: 0 },
+      { domain: 'SOC', question: 'What is the purpose of a SIEM?', answers: ['Collect, correlate, and analyze security events', 'Physically lock server racks only', 'Generate random passwords for everyone'], correct: 0 },
+      { domain: 'SOC', question: 'What does alert triage help analysts determine?', answers: ['Whether an alert is valid, urgent, and actionable', 'Which keyboard is most colorful', 'How to remove all logging'], correct: 0 },
+      { domain: 'SOC', question: 'Which metric measures time to detect an incident?', answers: ['MTTD', 'MFA', 'BYOD'], correct: 0 },
+      { domain: 'SOC', question: 'What is a false positive?', answers: ['An alert that appears malicious but is benign', 'A confirmed attacker account', 'A backup with no files'], correct: 0 },
+      { domain: 'SOC', question: 'What should an incident response playbook provide?', answers: ['Repeatable steps, roles, escalation paths, and communications', 'Only inspirational quotes', 'Permanent admin access for all staff'], correct: 0 },
+      { domain: 'SOC', question: 'Why are logs normalized in a SOC?', answers: ['To make events from different sources easier to compare and correlate', 'To delete suspicious fields', 'To slow down investigations intentionally'], correct: 0 },
+      { domain: 'SOC', question: 'What is threat hunting?', answers: ['Proactively searching for signs of compromise', 'Waiting only for annual audits', 'Turning off endpoint telemetry'], correct: 0 },
+      { domain: 'AI Security', question: 'What is prompt injection?', answers: ['A technique that attempts to override or manipulate an AI system instruction', 'A faster way to charge a laptop', 'A firewall rule for printer traffic only'], correct: 0 },
+      { domain: 'AI Security', question: 'Why should sensitive data be minimized in AI prompts?', answers: ['To reduce privacy, leakage, and compliance risk', 'To make the prompt look shorter only', 'Because AI cannot process text'], correct: 0 },
+      { domain: 'AI Security', question: 'What is model hallucination?', answers: ['A model producing confident but incorrect or unsupported information', 'A mandatory encryption protocol', 'A perfect source citation'], correct: 0 },
+      { domain: 'AI Security', question: 'What does AI output validation help prevent?', answers: ['Using inaccurate, unsafe, or policy-violating responses', 'All need for human accountability', 'Network cables from overheating'], correct: 0 },
+      { domain: 'AI Security', question: 'What is adversarial testing for AI systems?', answers: ['Testing with malicious or edge-case inputs to find weaknesses', 'Only checking the logo color', 'Skipping safety reviews'], correct: 0 },
+      { domain: 'AI Security', question: 'Why is least privilege relevant to AI agents?', answers: ['Agents should only access tools and data needed for their task', 'Agents should always have domain admin rights', 'Agents do not need authorization'], correct: 0 },
+      { domain: 'AI Security', question: 'What is an AI system guardrail?', answers: ['A control that constrains behavior toward allowed, safer outcomes', 'A physical fence around a data center', 'A way to disable all monitoring'], correct: 0 },
+      { domain: 'AI Security', question: 'What is data poisoning?', answers: ['Manipulating training or reference data to corrupt model behavior', 'Compressing files before upload', 'Deleting browser bookmarks'], correct: 0 }
+    ];
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const startButton = document.getElementById('startButton');
+    const restartButton = document.getElementById('restartButton');
+    const statusBadge = document.getElementById('statusBadge');
+    const questionCount = document.getElementById('questionCount');
+    const scoreCount = document.getElementById('scoreCount');
+    const domainLabel = document.getElementById('domainLabel');
+    const questionOverlay = document.getElementById('questionOverlay');
+    const finalOverlay = document.getElementById('finalOverlay');
+    const questionTitle = document.getElementById('questionTitle');
+    const questionDomain = document.getElementById('questionDomain');
+    const answers = document.getElementById('answers');
+    const feedback = document.getElementById('feedback');
+    const finalStatus = document.getElementById('finalStatus');
+
+    const gridSize = 20;
+    const tileCount = canvas.width / gridSize;
+    const maxQuestions = 10;
+    let snake;
+    let food;
+    let direction;
+    let selectedQuestions;
+    let currentQuestionIndex;
+    let score;
+    let running;
+    let paused;
+    let loopId;
+
+    function shuffle(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function resetGame() {
+      snake = [{ x: 6, y: 15 }, { x: 5, y: 15 }, { x: 4, y: 15 }];
+      direction = { x: 1, y: 0 };
+      food = { x: 23, y: 15 };
+      selectedQuestions = shuffle(questionBank).slice(0, maxQuestions);
+      currentQuestionIndex = 0;
+      score = 0;
+      running = true;
+      paused = false;
+      statusBadge.textContent = 'Running';
+      startButton.textContent = 'Restart Challenge';
+      questionOverlay.classList.remove('active');
+      finalOverlay.classList.remove('active');
+      updateStats();
+      draw();
+    }
+
+    function updateStats() {
+      questionCount.textContent = `${currentQuestionIndex}/${maxQuestions}`;
+      scoreCount.textContent = score;
+      domainLabel.textContent = selectedQuestions?.[currentQuestionIndex]?.domain || '—';
+    }
+
+    function chooseDirection() {
+      const head = snake[0];
+      if (head.x !== food.x) {
+        return { x: Math.sign(food.x - head.x), y: 0 };
+      }
+      if (head.y !== food.y) {
+        return { x: 0, y: Math.sign(food.y - head.y) };
+      }
+      return direction;
+    }
+
+    function tick() {
+      if (!running || paused) return;
+      direction = chooseDirection();
+      const head = snake[0];
+      const next = {
+        x: (head.x + direction.x + tileCount) % tileCount,
+        y: (head.y + direction.y + tileCount) % tileCount
+      };
+
+      snake.unshift(next);
+      if (next.x === food.x && next.y === food.y) {
+        paused = true;
+        showQuestion();
+      } else {
+        snake.pop();
+      }
+      draw();
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0b1628';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#15243a';
+      ctx.lineWidth = 1;
+      for (let position = 0; position <= canvas.width; position += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(position, 0);
+        ctx.lineTo(position, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, position);
+        ctx.lineTo(canvas.width, position);
+        ctx.stroke();
+      }
+
+      snake.forEach((segment, index) => {
+        ctx.fillStyle = index === 0 ? '#3df5b6' : '#1dd89e';
+        roundedTile(segment.x, segment.y, 7);
+      });
+
+      ctx.fillStyle = '#ffcf5c';
+      roundedTile(food.x, food.y, 9);
+    }
+
+    function roundedTile(x, y, radius) {
+      const padding = 2;
+      const left = x * gridSize + padding;
+      const top = y * gridSize + padding;
+      const size = gridSize - padding * 2;
+      ctx.beginPath();
+      ctx.roundRect(left, top, size, size, radius);
+      ctx.fill();
+    }
+
+    function placeFood() {
+      const occupied = new Set(snake.map(({ x, y }) => `${x},${y}`));
+      do {
+        food = {
+          x: Math.floor(Math.random() * tileCount),
+          y: Math.floor(Math.random() * tileCount)
+        };
+      } while (occupied.has(`${food.x},${food.y}`));
+    }
+
+    function showQuestion() {
+      const item = selectedQuestions[currentQuestionIndex];
+      statusBadge.textContent = 'Question';
+      questionDomain.textContent = item.domain;
+      questionTitle.textContent = item.question;
+      feedback.textContent = '';
+      feedback.className = 'feedback';
+      answers.innerHTML = '';
+
+      item.answers.forEach((answer, index) => {
+        const button = document.createElement('button');
+        button.className = 'answer';
+        button.textContent = answer;
+        button.addEventListener('click', () => answerQuestion(index));
+        answers.appendChild(button);
+      });
+
+      questionOverlay.classList.add('active');
+      updateStats();
+    }
+
+    function answerQuestion(choice) {
+      const item = selectedQuestions[currentQuestionIndex];
+      const correct = choice === item.correct;
+      if (correct) score += 1;
+      feedback.textContent = correct ? 'Correct — point awarded.' : `Incorrect — correct answer: ${item.answers[item.correct]}`;
+      feedback.classList.add(correct ? 'correct' : 'incorrect');
+
+      [...answers.querySelectorAll('button')].forEach(button => {
+        button.disabled = true;
+      });
+
+      setTimeout(() => {
+        currentQuestionIndex += 1;
+        questionOverlay.classList.remove('active');
+        updateStats();
+
+        if (currentQuestionIndex >= maxQuestions) {
+          endGame();
+          return;
+        }
+
+        placeFood();
+        paused = false;
+        statusBadge.textContent = 'Running';
+      }, 1100);
+    }
+
+    function endGame() {
+      running = false;
+      paused = true;
+      statusBadge.textContent = 'Complete';
+      const validated = score > 8;
+      finalStatus.innerHTML = `
+        <h3>${validated ? '✅ Module validated' : '⚠️ Module not validated'}</h3>
+        <p>Your final score is <strong>${score}/${maxQuestions}</strong>.</p>
+        <p>${validated ? 'Excellent work. You met the validation threshold of more than 8/10.' : 'Review the missed topics and try again. Validation requires more than 8/10.'}</p>
+      `;
+      finalOverlay.classList.add('active');
+    }
+
+    function startLoop() {
+      clearInterval(loopId);
+      loopId = setInterval(tick, 140);
+    }
+
+    startButton.addEventListener('click', () => {
+      resetGame();
+      startLoop();
+    });
+
+    restartButton.addEventListener('click', () => {
+      resetGame();
+      startLoop();
+    });
+
+    resetGame();
+    running = false;
+    statusBadge.textContent = 'Ready';
+    draw();
+  </script>
+</body>
+</html>
